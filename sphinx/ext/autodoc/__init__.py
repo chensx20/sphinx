@@ -123,17 +123,20 @@ def bool_option(arg: Any) -> bool:
     return True
 
 
-def merge_special_members_option(options: Dict) -> None:
-    """Merge :special-members: option to :members: option."""
-    if 'special-members' in options and options['special-members'] is not ALL:
-        if options.get('members') is ALL:
-            pass
-        elif options.get('members'):
-            for member in options['special-members']:
-                if member not in options['members']:
-                    options['members'].append(member)
-        else:
-            options['members'] = options['special-members']
+def merge_members_option(options: Dict) -> None:
+    """Merge explicit special/private members into :members: option."""
+    if options.get('members') is ALL:
+        return
+
+    members = options.get('members') or []
+    for option in ('special-members', 'private-members'):
+        selected = options.get(option)
+        if selected is not None and selected is not ALL and selected is not True:
+            for member in selected:
+                if member not in members:
+                    members.append(member)
+    if members:
+        options['members'] = members
 
 
 # Some useful event listener factories for autodoc-process-docstring.
@@ -859,13 +862,13 @@ class ModuleDocumenter(Documenter):
         'show-inheritance': bool_option, 'synopsis': identity,
         'platform': identity, 'deprecated': bool_option,
         'member-order': member_order_option, 'exclude-members': members_set_option,
-        'private-members': bool_option, 'special-members': members_option,
+        'private-members': members_option, 'special-members': members_option,
         'imported-members': bool_option, 'ignore-module-all': bool_option
     }  # type: Dict[str, Callable]
 
     def __init__(self, *args: Any) -> None:
         super().__init__(*args)
-        merge_special_members_option(self.options)
+        merge_members_option(self.options)
         self.__all__ = None
 
     @classmethod
@@ -1279,7 +1282,7 @@ class ClassDocumenter(DocstringSignatureMixin, ModuleLevelDocumenter):  # type: 
         'noindex': bool_option, 'inherited-members': inherited_members_option,
         'show-inheritance': bool_option, 'member-order': member_order_option,
         'exclude-members': members_set_option,
-        'private-members': bool_option, 'special-members': members_option,
+        'private-members': members_option, 'special-members': members_option,
     }  # type: Dict[str, Callable]
 
     _signature_class = None  # type: Any
@@ -1287,7 +1290,7 @@ class ClassDocumenter(DocstringSignatureMixin, ModuleLevelDocumenter):  # type: 
 
     def __init__(self, *args: Any) -> None:
         super().__init__(*args)
-        merge_special_members_option(self.options)
+        merge_members_option(self.options)
 
     @classmethod
     def can_document_member(cls, member: Any, membername: str, isattr: bool, parent: Any

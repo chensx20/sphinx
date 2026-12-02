@@ -136,9 +136,17 @@ inserting them into the page source under a suitable :rst:dir:`py:module`,
            :undoc-members:
 
    * "Private" members (that is, those named like ``_private`` or ``__private``)
-     will be included if the ``private-members`` flag option is given.
+     will be included if the ``private-members`` option is given.  Specific
+     private members can be selected by listing their names::
+
+        .. autoclass:: MyClass
+           :members:
+           :private-members: _private_method, _private_attribute
 
      .. versionadded:: 1.1
+
+     .. versionchanged:: 3.2
+        The option can now take arguments, i.e. the private members to document.
 
    * autodoc considers a member private if its docstring contains
      ``:meta private:`` in its :ref:`info-field-lists`.

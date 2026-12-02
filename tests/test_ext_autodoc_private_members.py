@@ -60,3 +60,20 @@ def test_private_field_and_private_members(app):
         '   :meta private:',
         '',
     ]
+
+
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_specific_private_members(app):
+    options = {'members': None, 'private-members': 'private_function'}
+    actual = do_autodoc(app, 'module', 'target.private', options)
+    assert '.. py:function:: private_function(name)' in actual
+    assert '.. py:function:: _public_function(name)' in actual
+
+
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_specific_private_members_with_selected_members(app):
+    options = {'members': '_public_function',
+               'private-members': 'private_function'}
+    actual = do_autodoc(app, 'module', 'target.private', options)
+    assert '.. py:function:: private_function(name)' in actual
+    assert '.. py:function:: _public_function(name)' in actual
