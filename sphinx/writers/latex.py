@@ -1709,10 +1709,10 @@ class LaTeXTranslator(SphinxTranslator):
             node.astext(), lang, opts=opts, location=node)
         # TODO: Use nowrap option once LaTeX formatter supports it
         # https://github.com/pygments/pygments/pull/1343
-        hlcode = hlcode.replace(r'\begin{Verbatim}[commandchars=\\\{\}]' + '\n',
+        hlcode = hlcode.replace(r'\begin{Verbatim}[commandchars=\\\{\}]',
                                 r'\sphinxcode{\sphinxupquote{', 1)
-        # Remove the formatter's trailing newline and Verbatim end marker.
-        hlcode = hlcode[:-16]
+        # Remove only the formatter trailer, preserving the code boundaries.
+        hlcode = hlcode[:-15]
         self.body.append(hlcode)
         self.body.append('}}')
         raise nodes.SkipNode
