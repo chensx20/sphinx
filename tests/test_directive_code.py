@@ -252,6 +252,44 @@ def test_LiteralIncludeReader_dedent(literal_inc_path):
 
 
 @pytest.mark.xfail(os.name != 'posix', reason="Not working on windows")
+def test_LiteralIncludeReader_dedent_with_prepend_append(literal_inc_path, caplog):
+    options = {'lines': '9-11', 'dedent': 2,
+               'prepend': '  before', 'append': '  after'}
+    reader = LiteralIncludeReader(literal_inc_path, options, DUMMY_CONFIG)
+    content, lines = reader.read()
+    assert content == ("  before\n"
+                       "  def baz():\n"
+                       "      pass\n"
+                       "\n"
+                       "  after\n")
+    assert lines == 5
+    assert 'non-whitespace stripped by dedent' not in caplog.text
+
+
+@pytest.mark.xfail(os.name != 'posix', reason="Not working on windows")
+def test_LiteralIncludeReader_implicit_dedent_with_prepend_append(literal_inc_path):
+    options = {'lines': '9-11', 'dedent': None,
+               'prepend': '    before', 'append': '    after'}
+    reader = LiteralIncludeReader(literal_inc_path, options, DUMMY_CONFIG)
+    content, lines = reader.read()
+    assert content == ("    before\n"
+                       "def baz():\n"
+                       "    pass\n"
+                       "\n"
+                       "    after\n")
+    assert lines == 5
+
+
+@pytest.mark.sphinx()  # init locale for errors
+def test_LiteralIncludeReader_dedent_warning(literal_inc_path, app, warning):
+    options = {'lines': '9-11', 'dedent': 6,
+               'prepend': 'wrapper', 'append': 'wrapper'}
+    reader = LiteralIncludeReader(literal_inc_path, options, DUMMY_CONFIG)
+    reader.read()
+    assert 'WARNING: non-whitespace stripped by dedent' in warning.getvalue()
+
+
+@pytest.mark.xfail(os.name != 'posix', reason="Not working on windows")
 def test_LiteralIncludeReader_tabwidth(testroot):
     # tab-width: 4
     options = {'tab-width': 4, 'pyobject': 'Qux'}
