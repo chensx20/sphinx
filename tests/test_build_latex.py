@@ -1623,7 +1623,9 @@ def test_latex_code_role(app):
         r'\PYG{p}{)}'
         r'\PYG{p}{:} '
         r'\PYG{k}{pass}')
-    assert (r'Inline \sphinxcode{\sphinxupquote{' + '\n' +
-            common_content + '\n}} code block') in content
+    assert (r'Inline \sphinxcode{\sphinxupquote{' +
+            common_content + '}} code block') in content
+    assert (r'Boundary spaces \sphinxcode{\sphinxupquote{ ' +
+            r'\PYG{n}{foo} }} remain part of the code.') in content
     assert (r'\begin{sphinxVerbatim}[commandchars=\\\{\}]' +
             '\n' + common_content + '\n' + r'\end{sphinxVerbatim}') in content
