@@ -230,8 +230,7 @@ class CheckExternalLinksBuilder(Builder):
                 if local_path.startswith('/'):
                     return 'broken', __('target not found'), 0
 
-                current_uri = path.relpath(self.html_builder.get_outfilename(docname),
-                                           self.outdir).replace(path.sep, '/')
+                current_uri = self.html_builder.get_target_uri(docname)
                 if not local_path:
                     target_uri = current_uri
                 else:

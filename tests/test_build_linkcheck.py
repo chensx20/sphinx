@@ -142,7 +142,7 @@ def test_local_links(app):
     'linkcheck', testroot='linkcheck-local', freshenv=True,
     confoverrides={'linkcheck_html_builder': 'dirhtml'})
 def test_local_links_dirhtml(app):
-    (app.outdir / 'target' / 'index.html').parent.makedirs()
+    (app.outdir / 'target' / 'index.html').parent.makedirs(exist_ok=True)
     (app.outdir / 'target' / 'index.html').write_text('Generated target')
     app.builder.build_all()
 
