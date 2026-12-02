@@ -852,6 +852,7 @@ class PyProperty(PyObject):
     option_spec = PyObject.option_spec.copy()
     option_spec.update({
         'abstractmethod': directives.flag,
+        'classmethod': directives.flag,
         'type': directives.unchanged,
     })
 
@@ -868,6 +869,8 @@ class PyProperty(PyObject):
         prefix = ['property']
         if 'abstractmethod' in self.options:
             prefix.insert(0, 'abstract')
+        if 'classmethod' in self.options:
+            prefix.insert(0, 'classmethod')
 
         return ' '.join(prefix) + ' '
 

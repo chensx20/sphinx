@@ -16,6 +16,8 @@ Features added
 Bugs fixed
 ----------
 
+* #150: autodoc: Document properties decorated with ``@classmethod``
+
 Testing
 --------
 
