@@ -90,6 +90,10 @@ class CheckExternalLinksBuilder(Builder):
                                for x in self.app.config.linkcheck_anchors_ignore]
         self.auth = [(re.compile(pattern), auth_info) for pattern, auth_info
                      in self.app.config.linkcheck_auth]
+        self.app.preload_builder(self.config.linkcheck_html_builder)
+        self.html_builder = self.app.create_builder(self.config.linkcheck_html_builder)
+        self.html_builder.set_environment(self.env)
+        self.html_builder.init()
         self.good = set()       # type: Set[str]
         self.broken = {}        # type: Dict[str, str]
         self.redirected = {}    # type: Dict[str, Tuple[str, int]]
@@ -226,23 +230,18 @@ class CheckExternalLinksBuilder(Builder):
                 if local_path.startswith('/'):
                     return 'broken', __('target not found'), 0
 
-                suffix = self.config.html_file_suffix
-                if suffix is None:
-                    suffix = '.html'
-                current_path = posixpath.join(posixpath.dirname(docname),
-                                              posixpath.basename(docname) + suffix)
+                current_uri = path.relpath(self.html_builder.get_outfilename(docname),
+                                           self.outdir).replace(path.sep, '/')
                 if not local_path:
-                    target_path = current_path
+                    target_uri = current_uri
                 else:
-                    target_path = posixpath.normpath(posixpath.join(
-                        posixpath.dirname(current_path), local_path))
+                    target_uri = posixpath.normpath(posixpath.join(
+                        posixpath.dirname(current_uri), local_path))
                 if local_path and (local_path.endswith('/') or
                                    not posixpath.splitext(local_path)[1]):
-                    target_doc = posixpath.normpath(posixpath.join(
-                        posixpath.dirname(docname), local_path, 'index'))
-                    target_path = target_doc + suffix
+                    target_uri = posixpath.join(target_uri, 'index.html')
                 output_root = path.realpath(self.outdir)
-                output_path = path.realpath(path.join(output_root, target_path))
+                output_path = path.realpath(path.join(output_root, target_uri))
                 try:
                     contained = path.commonpath((output_root, output_path)) == output_root
                 except ValueError:
@@ -403,6 +402,7 @@ def setup(app: Sphinx) -> Dict[str, Any]:
     # Anchors starting with ! are ignored since they are
     # commonly used for dynamic pages
     app.add_config_value('linkcheck_anchors_ignore', ["^!"], None)
+    app.add_config_value('linkcheck_html_builder', 'html', None)
 
     return {
         'version': 'builtin',

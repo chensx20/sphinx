@@ -2,6 +2,7 @@ Local links from a subdirectory
 ===============================
 
 * `Existing target <../target.html?view=full#section>`_
+* `Directory target <../target/>`_
 * `Existing asset <../asset%20file.txt#section>`_
 * `Missing target in another directory <../missing.html>`_
 * `Missing target <missing.html>`_

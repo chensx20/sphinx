@@ -107,6 +107,8 @@ def test_anchors_ignored(app, status, warning):
 @pytest.mark.sphinx('linkcheck', testroot='linkcheck-local', freshenv=True)
 def test_local_links(app):
     (app.outdir / 'target.html').write_text('Generated target')
+    (app.outdir / 'target' / 'index.html').parent.makedirs()
+    (app.outdir / 'target' / 'index.html').write_text('Generated target')
     (app.outdir / 'asset file.txt').write_text('Generated asset')
     app.builder.build_all()
 
@@ -116,6 +118,7 @@ def test_local_links(app):
 
     assert rows_by_uri['../target.html?view=full#section']['status'] == 'local'
     assert rows_by_uri['../target.html?view=full#section']['info'] == ''
+    assert rows_by_uri['../target/']['status'] == 'local'
     assert rows_by_uri['../asset%20file.txt#section']['status'] == 'local'
     assert rows_by_uri['../missing.html']['status'] == 'broken'
     assert rows_by_uri['missing.html']['status'] == 'broken'
@@ -133,6 +136,20 @@ def test_local_links(app):
     assert '[broken] missing.html: target not found' in output
     assert '[local] ../target.html?view=full#section' in output
     assert app.statuscode == 1
+
+
+@pytest.mark.sphinx(
+    'linkcheck', testroot='linkcheck-local', freshenv=True,
+    confoverrides={'linkcheck_html_builder': 'dirhtml'})
+def test_local_links_dirhtml(app):
+    (app.outdir / 'target' / 'index.html').parent.makedirs()
+    (app.outdir / 'target' / 'index.html').write_text('Generated target')
+    app.builder.build_all()
+
+    rows = [json.loads(line) for line in
+            (app.outdir / 'output.json').read_text().splitlines()]
+    rows_by_uri = {row['uri']: row for row in rows}
+    assert rows_by_uri['../target/']['status'] == 'local'
 
 
 @pytest.mark.sphinx(
