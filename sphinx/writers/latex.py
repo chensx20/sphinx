@@ -1711,8 +1711,10 @@ class LaTeXTranslator(SphinxTranslator):
         # https://github.com/pygments/pygments/pull/1343
         hlcode = hlcode.replace(r'\begin{Verbatim}[commandchars=\\\{\}]' + '\n',
                                 r'\sphinxcode{\sphinxupquote{', 1)
-        # Remove the formatter's trailing newline and Verbatim end marker.
-        hlcode = hlcode[:-16]
+        trailer = '\n' + r'\end{Verbatim}' + '\n'
+        if not hlcode.endswith(trailer):
+            raise ValueError('Unexpected Pygments output: missing Verbatim trailer')
+        hlcode = hlcode[:-len(trailer)]
         self.body.append(hlcode)
         self.body.append('}}')
         raise nodes.SkipNode
