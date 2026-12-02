@@ -119,9 +119,24 @@ class TocTree:
                     if url_re.match(ref):
                         if title is None:
                             title = ref
-                        reference = nodes.reference('', '', internal=False,
-                                                    refuri=ref, anchorname='',
-                                                    *[nodes.Text(title)])
+                        reference = nodes.reference('', nodes.Text(title),
+                                                    internal=False, refuri=ref,
+                                                    anchorname='')
+                        para = addnodes.compact_paragraph('', '', reference)
+                        item = nodes.list_item('', para)
+                        toc = nodes.bullet_list('', item)
+                    elif builder.format == 'html' and ref in (
+                            'genindex', 'modindex', 'search'):
+                        target = {'modindex': 'py-modindex'}.get(ref, ref)
+                        if title is None:
+                            title = {
+                                'genindex': __('Index'),
+                                'modindex': __('Module Index'),
+                                'search': __('Search Page'),
+                            }[ref]
+                        reference = nodes.reference('', nodes.Text(title),
+                                                    internal=True, refuri=target,
+                                                    anchorname='')
                         para = addnodes.compact_paragraph('', '', reference)
                         item = nodes.list_item('', para)
                         toc = nodes.bullet_list('', item)
@@ -131,10 +146,9 @@ class TocTree:
                         ref = toctreenode['parent']
                         if not title:
                             title = clean_astext(self.env.titles[ref])
-                        reference = nodes.reference('', '', internal=True,
-                                                    refuri=ref,
-                                                    anchorname='',
-                                                    *[nodes.Text(title)])
+                        reference = nodes.reference('', nodes.Text(title),
+                                                    internal=True, refuri=ref,
+                                                    anchorname='')
                         para = addnodes.compact_paragraph('', '', reference)
                         item = nodes.list_item('', para)
                         # don't show subitems

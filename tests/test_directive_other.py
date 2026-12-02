@@ -43,6 +43,41 @@ def test_relative_toctree(app):
 
 
 @pytest.mark.sphinx(testroot='toctree-glob')
+def test_relative_toctree_generated_html_pages(app, warning):
+    text = (".. toctree::\n"
+            "\n"
+            "   genindex\n"
+            "   modindex\n"
+            "   search\n"
+            "   bar_1\n")
+
+    app.env.find_files(app.config, app.builder)
+    doctree = restructuredtext.parse(app, text, 'bar/index')
+    assert_node(doctree, [nodes.document, nodes.compound, addnodes.toctree])
+    assert_node(doctree[0][0],
+                entries=[(None, 'genindex'), (None, 'modindex'), (None, 'search'),
+                         (None, 'bar/bar_1')],
+                includefiles=['bar/bar_1'])
+    assert "toctree contains reference to nonexisting document" not in warning.getvalue()
+
+
+@pytest.mark.sphinx(testroot='toctree-glob')
+def test_generated_html_pages_keep_explicit_titles(app):
+    text = (".. toctree::\n"
+            "\n"
+            "   General <genindex>\n"
+            "   Modules <modindex>\n"
+            "   Find <search>\n")
+
+    app.env.find_files(app.config, app.builder)
+    doctree = restructuredtext.parse(app, text, 'index')
+    assert_node(doctree[0][0],
+                entries=[('General', 'genindex'), ('Modules', 'modindex'),
+                         ('Find', 'search')],
+                includefiles=[])
+
+
+@pytest.mark.sphinx(testroot='toctree-glob')
 def test_toctree_urls_and_titles(app):
     text = (".. toctree::\n"
             "\n"
