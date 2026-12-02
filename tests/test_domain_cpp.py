@@ -176,7 +176,6 @@ def test_expressions():
         exprCheck(p + "'\\U0001f34c'", t + "127820")
         exprCheck(p + "'\\U0001F34C'", t + "127820")
 
-    # TODO: user-defined lit
     exprCheck('(... + Ns)', '(... + Ns)', id4='flpl2Ns')
     exprCheck('(Ns + ...)', '(Ns + ...)', id4='frpl2Ns')
     exprCheck('(Ns + ... + 0)', '(Ns + ... + 0)', id4='fLpl2NsL0E')
@@ -886,6 +885,34 @@ def filter_warnings(warning, file):
     for w in res:
         print(w)
     return res
+
+
+def test_user_defined_numeric_literal_suffixes():
+    class Config:
+        cpp_id_attributes = ['id_attr']
+        cpp_paren_attributes = ['paren_attr']
+
+    expression = '6.62607015e-34q_J * 1q_s'
+    parser = DefinitionParser(expression, location=None, config=Config())
+    parser.allowFallbackExpressionParsing = False
+    ast = parser.parse_expression()
+    parser.assert_end()
+    assert str(ast) == expression
+
+    assert str(parse('member', 'double energy = ' + expression)) == \
+        'double energy = ' + expression
+
+    for expression in ('6.62607015e-34 q_J * 1q_s', '1q-'):
+        parser = DefinitionParser(expression, location=None, config=Config())
+        parser.allowFallbackExpressionParsing = False
+        with pytest.raises(DefinitionError):
+            parser.parse_expression()
+
+
+@pytest.mark.sphinx(testroot='domain-cpp-udl')
+def test_build_domain_cpp_user_defined_numeric_literal(app, warning):
+    app.builder.build_all()
+    assert warning.getvalue() == ''
 
 
 @pytest.mark.sphinx(testroot='domain-cpp', confoverrides={'nitpicky': True})
