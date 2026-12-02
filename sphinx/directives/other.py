@@ -118,6 +118,9 @@ class TocTree(SphinxDirective):
                 docname = docname_join(self.env.docname, docname)
                 if url_re.match(ref) or ref == 'self':
                     toctree['entries'].append((title, ref))
+                elif (self.env.app.builder.format == 'html' and
+                      docname in ('genindex', 'modindex', 'search')):
+                    toctree['entries'].append((title, docname))
                 elif docname not in self.env.found_docs:
                     if excluded(self.env.doc2path(docname, False)):
                         message = __('toctree contains reference to excluded document %r')

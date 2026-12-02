@@ -30,6 +30,35 @@ def test_singlehtml_toctree(app, status, warning):
         pytest.fail('Unexpected AttributeError in app.builder.fix_refuris')
 
 
+@pytest.mark.sphinx(testroot='toctree')
+def test_toctree_generated_html_pages(app, warning):
+    index = app.srcdir / 'index.rst'
+    with index.open(encoding='utf8', mode='a') as stream:
+        stream.write('''\n\n.. toctree::
+   :maxdepth: 1
+   :caption: Generated pages
+
+   genindex
+   modindex
+   search
+   foo
+''')
+
+    app.builder.build_all()
+    output = (app.outdir / 'index.html').read_text(encoding='utf8')
+    assert 'Generated pages' in output
+    assert 'href="genindex.html"' in output
+    assert 'href="py-modindex.html"' in output
+    assert 'href="search.html"' in output
+    assert 'href="foo.html"' in output
+    assert "toctree contains reference to nonexisting document 'genindex'" not in \
+        warning.getvalue()
+    assert "toctree contains reference to nonexisting document 'modindex'" not in \
+        warning.getvalue()
+    assert "toctree contains reference to nonexisting document 'search'" not in \
+        warning.getvalue()
+
+
 @pytest.mark.sphinx(testroot='toctree', srcdir="numbered-toctree")
 def test_numbered_toctree(app, status, warning):
     # give argument to :numbered: option

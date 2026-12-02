@@ -125,6 +125,22 @@ class TocTree:
                         para = addnodes.compact_paragraph('', '', reference)
                         item = nodes.list_item('', para)
                         toc = nodes.bullet_list('', item)
+                    elif builder.format == 'html' and ref in (
+                            'genindex', 'modindex', 'search'):
+                        target = {'modindex': 'py-modindex'}.get(ref, ref)
+                        if title is None:
+                            title = {
+                                'genindex': __('Index'),
+                                'modindex': __('Module Index'),
+                                'search': __('Search Page'),
+                            }[ref]
+                        reference = nodes.reference('', '', internal=True,
+                                                    refuri=target,
+                                                    anchorname='',
+                                                    *[nodes.Text(title)])
+                        para = addnodes.compact_paragraph('', '', reference)
+                        item = nodes.list_item('', para)
+                        toc = nodes.bullet_list('', item)
                     elif ref == 'self':
                         # 'self' refers to the document from which this
                         # toctree originates
