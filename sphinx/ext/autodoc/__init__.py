@@ -1094,9 +1094,11 @@ class DocstringSignatureMixin:
             if signatures:
                 original_args, original_retann = self.args, self.retann
                 formatted = []
-                for self.args, self.retann in signatures:
-                    formatted.append(super().format_signature(**kwargs))  # type: ignore
-                self.args, self.retann = original_args, original_retann
+                try:
+                    for self.args, self.retann in signatures:
+                        formatted.append(super().format_signature(**kwargs))  # type: ignore
+                finally:
+                    self.args, self.retann = original_args, original_retann
                 return '\n'.join(formatted)
         return super().format_signature(**kwargs)  # type: ignore
 
