@@ -115,6 +115,12 @@ class InnerChild(Outer.Inner):
 
 
 class DocstringSig(object):
+    def overloaded(self):
+        """overloaded(value: int) -> int
+        overloaded(value: str) -> str
+        Description of the overloads.
+        """
+
     def meth(self):
         """meth(FOO, BAR=1) -> BAZ
 First line of docstring

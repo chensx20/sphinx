@@ -275,6 +275,11 @@ def test_autodoc_docstring_signature(app):
         '',
     ]
 
+    actual = do_autodoc(app, 'method', 'target.DocstringSig.overloaded')
+    assert '.. py:method:: DocstringSig.overloaded(value: int) -> int' in actual
+    assert '      DocstringSig.overloaded(value: str) -> str' in actual
+    assert '      Description of the overloads.' in actual
+
     # disable autodoc_docstring_signature
     app.config.autodoc_docstring_signature = False
     actual = do_autodoc(app, 'class', 'target.DocstringSig', options)
