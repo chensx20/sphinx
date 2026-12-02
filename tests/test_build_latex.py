@@ -14,7 +14,8 @@ from sphinx.config import Config
 from sphinx.errors import SphinxError
 from sphinx.testing.util import strip_escseq
 from sphinx.util.osutil import cd, ensuredir
-from sphinx.writers.latex import LaTeXTranslator
+from sphinx.highlighting import PygmentsBridge
+from sphinx.writers.latex import LaTeXTranslator, _inline_highlighted_code
 
 from .test_build_html import ENV_WARNINGS
 
@@ -1623,7 +1624,14 @@ def test_latex_code_role(app):
         r'\PYG{p}{)}'
         r'\PYG{p}{:} '
         r'\PYG{k}{pass}')
-    assert (r'Inline \sphinxcode{\sphinxupquote{' + '\n' +
-            common_content + '\n}} code block') in content
+    assert (r'Inline \sphinxcode{\sphinxupquote{' +
+            common_content + '}} code block') in content
     assert (r'\begin{sphinxVerbatim}[commandchars=\\\{\}]' +
             '\n' + common_content + '\n' + r'\end{sphinxVerbatim}') in content
+
+
+def test_latex_highlighted_inline_preserves_boundary_spaces():
+    highlighted = PygmentsBridge('latex').highlight_block(' foo ', 'python')
+
+    assert _inline_highlighted_code(highlighted) == (
+        r'\sphinxcode{\sphinxupquote{ \PYG{n}{foo} ')
