@@ -1661,6 +1661,12 @@ class ClassDocumenter(DocstringSignatureMixin, ModuleLevelDocumenter):  # type: 
 
     def get_object_members(self, want_all: bool) -> Tuple[bool, ObjectMembers]:
         members = get_class_members(self.object, self.objpath, self.get_attr)
+        for name, member in members.items():
+            descriptor = self.object.__dict__.get(name)
+            if isinstance(descriptor, classmethod) and inspect.isproperty(descriptor.__func__):
+                members[name] = ObjectMember(name, descriptor.__func__,
+                                             docstring=descriptor.__func__.__doc__,
+                                             class_=member.class_, skipped=member.skipped)
         if not want_all:
             if not self.options.members:
                 return False, []  # type: ignore
@@ -2661,7 +2667,22 @@ class PropertyDocumenter(DocstringStripSignatureMixin, ClassLevelDocumenter):  #
     @classmethod
     def can_document_member(cls, member: Any, membername: str, isattr: bool, parent: Any
                             ) -> bool:
-        return inspect.isproperty(member) and isinstance(parent, ClassDocumenter)
+        if not isinstance(parent, ClassDocumenter):
+            return False
+
+        descriptor = parent.object.__dict__.get(membername)
+        return (inspect.isproperty(member) or
+                (isinstance(descriptor, classmethod) and
+                 inspect.isproperty(descriptor.__func__)))
+
+    def import_object(self, raiseerror: bool = False) -> bool:
+        ret = super().import_object(raiseerror)
+        if ret:
+            descriptor = self.parent.__dict__.get(self.object_name)
+            if isinstance(descriptor, classmethod) and inspect.isproperty(descriptor.__func__):
+                self.object = descriptor.__func__
+
+        return ret
 
     def document_members(self, all_members: bool = False) -> None:
         pass
@@ -2675,6 +2696,9 @@ class PropertyDocumenter(DocstringStripSignatureMixin, ClassLevelDocumenter):  #
         sourcename = self.get_sourcename()
         if inspect.isabstractmethod(self.object):
             self.add_line('   :abstractmethod:', sourcename)
+        descriptor = self.parent.__dict__.get(self.object_name)
+        if isinstance(descriptor, classmethod) and inspect.isproperty(descriptor.__func__):
+            self.add_line('   :classmethod:', sourcename)
 
         if safe_getattr(self.object, 'fget', None) and self.config.autodoc_typehints != 'none':
             try:

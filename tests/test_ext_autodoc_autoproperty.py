@@ -26,3 +26,34 @@ def test_properties(app):
         '   docstring',
         '',
     ]
+
+
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_class_properties(app):
+    actual = do_autodoc(app, 'property', 'target.properties.ClassFoo.classprop')
+    assert list(actual) == [
+        '',
+        '.. py:property:: ClassFoo.classprop',
+        '   :module: target.properties',
+        '   :classmethod:',
+        '   :type: str',
+        '',
+        '   class property docstring',
+        '',
+    ]
+
+    actual = do_autodoc(app, 'property', 'target.properties.AbstractFoo.classprop')
+    assert list(actual) == [
+        '',
+        '.. py:property:: AbstractFoo.classprop',
+        '   :module: target.properties',
+        '   :abstractmethod:',
+        '   :classmethod:',
+        '   :type: str',
+        '',
+        '   abstract class property docstring',
+        '',
+    ]
+
+    actual = do_autodoc(app, 'class', 'target.properties.ClassFoo', {'members': None})
+    assert sum(line == '   .. py:property:: ClassFoo.classprop' for line in actual) == 1
