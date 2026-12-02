@@ -10,7 +10,7 @@
 
 import re
 from typing import (
-    Any, Callable, Dict, Generator, Iterator, List, Tuple, Type, TypeVar, Union, Optional
+    Any, Callable, Dict, Generator, Iterator, List, Tuple, TypeVar, Union, Optional
 )
 
 from docutils import nodes
@@ -308,6 +308,7 @@ _operator_re = re.compile(r'''(?x)
     |   [!<>=/*%+|&^~-]=?
     |   (\b(and|and_eq|bitand|bitor|compl|not|not_eq|or|or_eq|xor|xor_eq)\b)
 ''')
+_user_defined_literal_suffix_re = re.compile(r'[a-zA-Z_][a-zA-Z0-9_]*')
 _fold_operator_re = re.compile(r'''(?x)
         ->\*    |    \.\*    |    \,
     |   (<<|>>)=?    |    &&    |    \|\|
@@ -4662,8 +4663,7 @@ class DefinitionParser(BaseParser):
                       integer_literal_re, octal_literal_re]:
             pos = self.pos
             if self.match(regex):
-                while self.current_char in 'uUlLfF':
-                    self.pos += 1
+                self.match(_user_defined_literal_suffix_re)
                 return ASTNumberLiteral(self.definition[pos:self.pos])
 
         string = self._parse_string()
