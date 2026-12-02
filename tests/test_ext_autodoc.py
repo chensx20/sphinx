@@ -164,6 +164,20 @@ def test_format_signature(app):
     assert formatsig('function', 'f', f, 'a, b, c, d', None) == '(a, b, c, d)'
     assert formatsig('function', 'g', g, None, None) == r"(a='\n')"
 
+    def overloaded(value):
+        '''overloaded(value: int)
+        overloaded(value: str) -> str
+
+        Shared documentation body.
+        '''
+    assert formatsig('function', 'overloaded', overloaded, None, None) == \
+        '(value: int)\n(value: str) -> str'
+    inst = app.registry.documenters['function'](directive, 'overloaded')
+    inst.object = overloaded
+    inst.objpath = ['overloaded']
+    inst._find_signature()
+    assert inst.get_doc() == [['Shared documentation body.', '']]
+
     # test for classes
     class D:
         pass

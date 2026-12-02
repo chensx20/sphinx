@@ -14,7 +14,7 @@ import importlib
 import re
 import warnings
 from inspect import Parameter, Signature
-from types import ModuleType
+from types import ModuleType  # noqa: F401
 from typing import (
     Any, Callable, Dict, Iterator, List, Optional, Sequence, Set, Tuple, Type, Union
 )
@@ -25,7 +25,7 @@ import sphinx
 from sphinx.application import Sphinx
 from sphinx.config import Config, ENUM
 from sphinx.deprecation import RemovedInSphinx40Warning, RemovedInSphinx50Warning
-from sphinx.environment import BuildEnvironment
+from sphinx.environment import BuildEnvironment  # noqa: F401
 from sphinx.ext.autodoc.importer import import_object, get_module_members, get_object_members
 from sphinx.ext.autodoc.mock import mock
 from sphinx.locale import _, __
@@ -1049,7 +1049,7 @@ class DocstringSignatureMixin:
             # no lines in docstring, no match
             if not doclines:
                 continue
-            # match first line of docstring against signature RE
+            # match leading lines of docstring against signature RE
             match = py_ext_sig_re.match(doclines[0])
             if not match:
                 continue
@@ -1062,11 +1062,36 @@ class DocstringSignatureMixin:
                     valid_names.extend(cls.__name__ for cls in self.object.__mro__)
             if base not in valid_names:
                 continue
+            signatures = [(args, retann)]
+            signature_end = 1
+            for line in doclines[1:]:
+                match = py_ext_sig_re.match(line)
+                if not match:
+                    break
+                _exmod, _path, next_base, next_args, next_retann = match.groups()
+                if next_base not in valid_names:
+                    break
+                signatures.append((next_args, next_retann))
+                signature_end += 1
+
             # re-prepare docstring to ignore more leading indentation
             tab_width = self.directive.state.document.settings.tab_width  # type: ignore
-            self._new_docstrings[i] = prepare_docstring('\n'.join(doclines[1:]),
+            self._new_docstrings[i] = prepare_docstring('\n'.join(doclines[signature_end:]),
                                                         tabsize=tab_width)
-            result = args, retann
+            if len(signatures) == 1:
+                result = signatures[0]
+            else:
+                preceding_signatures = []
+                for signature_args, signature_retann in signatures[:-1]:
+                    signature = (signature_args or '') + ')'
+                    if signature_retann:
+                        signature += ' -> %s' % signature_retann
+                    preceding_signatures.append(signature)
+                args = '\n('.join(preceding_signatures)
+                if args:
+                    args += '\n('
+                args += signatures[-1][0] or ''
+                result = args, signatures[-1][1]
             # don't look any further
             break
         return result
