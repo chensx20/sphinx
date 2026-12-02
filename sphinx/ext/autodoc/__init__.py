@@ -136,23 +136,6 @@ def merge_special_members_option(options: Dict) -> None:
             options['members'] = options['special-members']
 
 
-def merge_private_members_option(options: Dict) -> None:
-    """Merge explicitly selected private members into :members:."""
-    private_members = options.get('private-members')
-    if private_members is ALL or not private_members:
-        return
-
-    members = options.get('members')
-    if members is ALL:
-        return
-    if members:
-        for member in private_members:
-            if member not in members:
-                members.append(member)
-    else:
-        options['members'] = list(private_members)
-
-
 # Some useful event listener factories for autodoc-process-docstring.
 
 def cut_lines(pre: int, post: int = 0, what: str = None) -> Callable:
@@ -556,13 +539,25 @@ class Documenter:
         """
         members = get_object_members(self.object, self.objpath, self.get_attr, self.analyzer)
         if not want_all:
-            if not self.options.members:
+            selected_names = []
+            if self.options.members:
+                selected_names.extend(self.options.members)
+            if self.options.private_members not in (None, False, ALL):
+                selected_names.extend(self.options.private_members)
+            if not selected_names:
                 return False, []
             # specific members given
             selected = []
-            for name in self.options.members:
+            for name in selected_names:
                 if name in members:
-                    selected.append((name, members[name].value))
+                    member = members[name]
+                    if (self.options.private_members not in (None, False, ALL) and
+                            name in self.options.private_members and
+                            inspect.isclass(self.object) and
+                            not self.options.inherited_members and
+                            not member.directly_defined):
+                        continue
+                    selected.append((name, member.value))
                 else:
                     logger.warning(__('missing attribute %s in object %s') %
                                    (name, self.fullname), type='autodoc')
@@ -650,6 +645,20 @@ class Documenter:
                   membername in self.options.exclude_members):
                 # remove members given by exclude-members
                 keep = False
+            elif (self.options.private_members not in (None, False, ALL) and
+                  membername in self.options.private_members and
+                  is_filtered_inherited_member(membername)):
+                keep = False
+            elif (membername.startswith('__') and membername.endswith('__') and
+                  len(membername) > 4 and
+                  self.options.private_members not in (None, False, ALL) and
+                  membername in self.options.private_members and
+                  (self.options.members is ALL or not self.options.members or
+                   membername not in self.options.members)):
+                # private-members does not enable special members
+                keep = (self.options.special_members is ALL or
+                        (self.options.special_members not in (None, False) and
+                         membername in self.options.special_members))
             elif want_all and membername.startswith('__') and \
                     membername.endswith('__') and len(membername) > 4:
                 # special __methods__
@@ -882,7 +891,6 @@ class ModuleDocumenter(Documenter):
 
     def __init__(self, *args: Any) -> None:
         super().__init__(*args)
-        merge_private_members_option(self.options)
         merge_special_members_option(self.options)
         self.__all__ = None
 
@@ -953,7 +961,10 @@ class ModuleDocumenter(Documenter):
                 # documenting imported objects
                 return True, get_module_members(self.object)
         else:
-            memberlist = self.options.members or []
+            memberlist = list(self.options.members or [])
+            if self.options.private_members not in (None, False, ALL):
+                memberlist.extend(name for name in self.options.private_members
+                                  if name not in memberlist)
         ret = []
         for mname in memberlist:
             try:
@@ -1305,7 +1316,6 @@ class ClassDocumenter(DocstringSignatureMixin, ModuleLevelDocumenter):  # type: 
 
     def __init__(self, *args: Any) -> None:
         super().__init__(*args)
-        merge_private_members_option(self.options)
         merge_special_members_option(self.options)
 
     @classmethod

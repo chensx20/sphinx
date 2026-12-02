@@ -83,3 +83,24 @@ def test_selected_private_class_attribute(app):
     options = {"private-members": "_private_inst_attr"}
     actual = do_autodoc(app, 'class', 'target.Class', options)
     assert any('_private_inst_attr' in line for line in actual)
+
+
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_selected_inherited_private_member_is_excluded_by_default(app):
+    options = {"private-members": "_inherited_private"}
+    actual = do_autodoc(app, 'class', 'target.inheritance.Derived', options)
+    assert not any('_inherited_private' in line for line in actual)
+
+
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_selected_inherited_private_member_respects_superclass_exclusion(app):
+    options = {"private-members": "_inherited_private", "inherited-members": "Base"}
+    actual = do_autodoc(app, 'class', 'target.inheritance.Derived', options)
+    assert not any('_inherited_private' in line for line in actual)
+
+
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_selected_private_special_member_requires_special_members(app):
+    options = {"private-members": "__str__"}
+    actual = do_autodoc(app, 'class', 'target.inheritance.SpecialMembers', options)
+    assert not any('__str__' in line for line in actual)
