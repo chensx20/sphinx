@@ -599,6 +599,11 @@ class StandardDomain(Domain):
         },
     }
 
+    @property
+    def virtual_documents(self) -> Dict[str, str]:
+        """Mapping of virtual document names to their canonical targets."""
+        return {label: data[0] for label, data in self.initial_data['labels'].items()}
+
     dangling_warnings = {
         'term': 'term not in glossary: %(target)r',
         'numref':  'undefined label: %(target)r',

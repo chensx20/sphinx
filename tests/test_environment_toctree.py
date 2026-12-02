@@ -11,6 +11,20 @@ from sphinx.environment.adapters.toctree import TocTree
 from sphinx.testing.util import assert_node
 
 
+@pytest.mark.sphinx('dummy', testroot='toctree-empty')
+def test_toctree_index(app):
+    (app.srcdir / 'index.rst').write_text(
+        '.. toctree::\n\n   genindex\n   modindex\n   search\n', encoding='utf-8')
+    app.build()
+
+    toctree = next(app.env.get_doctree('index').findall(addnodes.toctree))
+    assert toctree['entries'] == [
+        (None, 'genindex'), (None, 'modindex'), (None, 'search')]
+    assert toctree['includefiles'] == []
+    assert app.env.toctree_includes['index'] == []
+    assert app.env.files_to_rebuild == {}
+
+
 @pytest.mark.sphinx('xml', testroot='toctree')
 @pytest.mark.test_params(shared_result='test_environment_toctree_basic')
 def test_process_doc(app):
