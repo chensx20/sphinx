@@ -51,6 +51,7 @@ def test_toctree_generated_html_pages(app, warning):
     assert 'href="py-modindex.html"' in output
     assert 'href="search.html"' in output
     assert 'href="foo.html"' in output
+    assert app.env.toctree_includes['index'] == ['foo', 'bar', 'baz', 'foo']
     assert "toctree contains reference to nonexisting document 'genindex'" not in \
         warning.getvalue()
     assert "toctree contains reference to nonexisting document 'modindex'" not in \

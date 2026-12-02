@@ -62,6 +62,22 @@ def test_relative_toctree_generated_html_pages(app, warning):
 
 
 @pytest.mark.sphinx(testroot='toctree-glob')
+def test_generated_html_pages_keep_explicit_titles(app):
+    text = (".. toctree::\n"
+            "\n"
+            "   General <genindex>\n"
+            "   Modules <modindex>\n"
+            "   Find <search>\n")
+
+    app.env.find_files(app.config, app.builder)
+    doctree = restructuredtext.parse(app, text, 'index')
+    assert_node(doctree[0][0],
+                entries=[('General', 'genindex'), ('Modules', 'modindex'),
+                         ('Find', 'search')],
+                includefiles=[])
+
+
+@pytest.mark.sphinx(testroot='toctree-glob')
 def test_toctree_urls_and_titles(app):
     text = (".. toctree::\n"
             "\n"
