@@ -539,13 +539,29 @@ class Documenter:
         """
         members = get_object_members(self.object, self.objpath, self.get_attr, self.analyzer)
         if not want_all:
-            if not self.options.members:
+            selected_names = []
+            if self.options.members:
+                selected_names.extend(self.options.members)
+            if self.options.private_members not in (None, False, ALL):
+                selected_names.extend(self.options.private_members)
+            if not selected_names:
                 return False, []
             # specific members given
             selected = []
-            for name in self.options.members:
+            seen_names = set()
+            for name in selected_names:
+                if name in seen_names:
+                    continue
+                seen_names.add(name)
                 if name in members:
-                    selected.append((name, members[name].value))
+                    member = members[name]
+                    if (self.options.private_members not in (None, False, ALL) and
+                            name in self.options.private_members and
+                            inspect.isclass(self.object) and
+                            not self.options.inherited_members and
+                            not member.directly_defined):
+                        continue
+                    selected.append((name, member.value))
                 else:
                     logger.warning(__('missing attribute %s in object %s') %
                                    (name, self.fullname), type='autodoc')
@@ -633,6 +649,20 @@ class Documenter:
                   membername in self.options.exclude_members):
                 # remove members given by exclude-members
                 keep = False
+            elif (self.options.private_members not in (None, False, ALL) and
+                  membername in self.options.private_members and
+                  is_filtered_inherited_member(membername)):
+                keep = False
+            elif (membername.startswith('__') and membername.endswith('__') and
+                  len(membername) > 4 and
+                  self.options.private_members not in (None, False, ALL) and
+                  membername in self.options.private_members and
+                  (self.options.members is ALL or not self.options.members or
+                   membername not in self.options.members)):
+                # private-members does not enable special members
+                keep = (self.options.special_members is ALL or
+                        (self.options.special_members not in (None, False) and
+                         membername in self.options.special_members))
             elif want_all and membername.startswith('__') and \
                     membername.endswith('__') and len(membername) > 4:
                 # special __methods__
@@ -859,7 +889,7 @@ class ModuleDocumenter(Documenter):
         'show-inheritance': bool_option, 'synopsis': identity,
         'platform': identity, 'deprecated': bool_option,
         'member-order': member_order_option, 'exclude-members': members_set_option,
-        'private-members': bool_option, 'special-members': members_option,
+        'private-members': members_option, 'special-members': members_option,
         'imported-members': bool_option, 'ignore-module-all': bool_option
     }  # type: Dict[str, Callable]
 
@@ -935,7 +965,10 @@ class ModuleDocumenter(Documenter):
                 # documenting imported objects
                 return True, get_module_members(self.object)
         else:
-            memberlist = self.options.members or []
+            memberlist = list(self.options.members or [])
+            if self.options.private_members not in (None, False, ALL):
+                memberlist.extend(name for name in self.options.private_members
+                                  if name not in memberlist)
         ret = []
         for mname in memberlist:
             try:
@@ -1279,7 +1312,7 @@ class ClassDocumenter(DocstringSignatureMixin, ModuleLevelDocumenter):  # type: 
         'noindex': bool_option, 'inherited-members': inherited_members_option,
         'show-inheritance': bool_option, 'member-order': member_order_option,
         'exclude-members': members_set_option,
-        'private-members': bool_option, 'special-members': members_option,
+        'private-members': members_option, 'special-members': members_option,
     }  # type: Dict[str, Callable]
 
     _signature_class = None  # type: Any
