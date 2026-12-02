@@ -548,7 +548,11 @@ class Documenter:
                 return False, []
             # specific members given
             selected = []
+            seen_names = set()
             for name in selected_names:
+                if name in seen_names:
+                    continue
+                seen_names.add(name)
                 if name in members:
                     member = members[name]
                     if (self.options.private_members not in (None, False, ALL) and
