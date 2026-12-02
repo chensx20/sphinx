@@ -217,6 +217,19 @@ def test_LiteralIncludeReader_prepend(literal_inc_path):
 
 
 @pytest.mark.xfail(os.name != 'posix', reason="Not working on windows")
+@pytest.mark.parametrize(('dedent', 'source'), [
+    (2, "  def baz():\n      pass\n\n"),
+    (None, "def baz():\n    pass\n\n"),
+])
+def test_LiteralIncludeReader_prepend_append_dedent(literal_inc_path, dedent, source):
+    options = {'lines': '9-11', 'dedent': dedent,
+               'prepend': '  inserted before', 'append': '  inserted after'}
+    reader = LiteralIncludeReader(literal_inc_path, options, DUMMY_CONFIG)
+    content, lines = reader.read()
+    assert content == "  inserted before\n" + source + "  inserted after\n"
+
+
+@pytest.mark.xfail(os.name != 'posix', reason="Not working on windows")
 def test_LiteralIncludeReader_dedent(literal_inc_path):
     # dedent: 2
     options = {'lines': '9-11', 'dedent': 2}
