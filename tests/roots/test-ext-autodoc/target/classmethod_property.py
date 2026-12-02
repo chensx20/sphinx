@@ -13,6 +13,13 @@ class Concrete:
         raise AssertionError('property getter should not be called')
 
 
+class WithOrdinaryProperty:
+    @property
+    def ordinary(self) -> int:
+        """ordinary property"""
+        raise AssertionError('property getter should not be called')
+
+
 class Abstract(metaclass=abc.ABCMeta):
     @classmethod
     @property

@@ -92,3 +92,14 @@ def test_classmethod_property_member(app):
 
         members = get_class_members(Cached, [], safe_getattr)
         assert isinstance(members['prop'].object, classmethod)
+
+
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_classmethod_property_in_autoclass(app):
+    app.build(force_all=True)
+    html = (app.outdir / 'classmethod_property.html').read_text()
+
+    assert 'Concrete.prop' in html
+    assert 'concrete property' in html
+    assert 'WithOrdinaryProperty.ordinary' in html
+    assert 'ordinary property' in html
