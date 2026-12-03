@@ -493,6 +493,9 @@ class Documenter:
             return '%s:docstring of %s' % (self.analyzer.srcname, self.fullname)
         return 'docstring of %s' % self.fullname
 
+    def get_attr_doc(self, lines: List[str]) -> List[List[str]]:
+        return [list(lines)]
+
     def add_content(self, more_content: Any, no_docstring: bool = False) -> None:
         """Add content from docstrings, attribute documentation and user."""
         # set sourcename and add content from attribute documentation
@@ -505,7 +508,7 @@ class Documenter:
                     no_docstring = True
                     # make a copy of docstring for attributes to avoid cache
                     # the change of autodoc-process-docstring event.
-                    docstrings = [list(attr_docs[key])]
+                    docstrings = self.get_attr_doc(attr_docs[key])
 
                     for i, line in enumerate(self.process_doc(docstrings)):
                         self.add_line(line, sourcename, i)
@@ -1037,24 +1040,25 @@ class DocstringSignatureMixin:
     feature of reading the signature from the docstring.
     """
 
-    def _find_signature(self, encoding: str = None) -> Tuple[str, str]:
-        if encoding is not None:
-            warnings.warn("The 'encoding' argument to autodoc.%s._find_signature() is "
-                          "deprecated." % self.__class__.__name__,
-                          RemovedInSphinx40Warning, stacklevel=2)
-        docstrings = self.get_doc()
+    def __init__(self, directive: "DocumenterBridge", name: str, indent: str = '') -> None:
+        super().__init__(directive, name, indent)  # type: ignore
+        self._signature_overloads = None  # type: Optional[List[Tuple[str, str]]]
+        self._new_docstrings = None  # type: Optional[List[List[str]]]
+        self._signature_doc_source = 'runtime'  # type: str
+
+    def _find_signatures(self) -> List[Tuple[str, str]]:
+        if self._signature_overloads is not None:
+            return self._signature_overloads
+        docstrings = self._get_signature_docstrings()
         self._new_docstrings = docstrings[:]
-        result = None
+        self._signature_overloads = []
         for i, doclines in enumerate(docstrings):
-            # no lines in docstring, no match
             if not doclines:
                 continue
-            # match first line of docstring against signature RE
-            match = py_ext_sig_re.match(doclines[0])
-            if not match:
+            first = py_ext_sig_re.match(doclines[0])
+            if not first:
                 continue
-            exmod, path, base, args, retann = match.groups()
-            # the base name must match ours
+            exmod, path, base, args, retann = first.groups()
             valid_names = [self.objpath[-1]]  # type: ignore
             if isinstance(self, ClassDocumenter):
                 valid_names.append('__init__')
@@ -1062,32 +1066,59 @@ class DocstringSignatureMixin:
                     valid_names.extend(cls.__name__ for cls in self.object.__mro__)
             if base not in valid_names:
                 continue
-            # re-prepare docstring to ignore more leading indentation
+
+            matches = [first]
+            name = first.groups()[:3]
+            if exmod is not None or path is not None:
+                for line in doclines[1:]:
+                    match = py_ext_sig_re.match(line.strip())
+                    if not match:
+                        break
+                    if match.groups()[:3] != name or match.groups()[3] is None:
+                        break
+                    matches.append(match)
+            self._signature_overloads = [match.groups()[3:] for match in matches]
             tab_width = self.directive.state.document.settings.tab_width  # type: ignore
-            self._new_docstrings[i] = prepare_docstring('\n'.join(doclines[1:]),
-                                                        tabsize=tab_width)
-            result = args, retann
-            # don't look any further
+            self._new_docstrings[i] = prepare_docstring(
+                '\n'.join(doclines[len(matches):]), tabsize=tab_width)
             break
-        return result
+        return self._signature_overloads
+
+    def _get_signature_docstrings(self) -> List[List[str]]:
+        return self.get_doc()
+
+    def _find_signature(self, encoding: str = None) -> Tuple[str, str]:
+        if encoding is not None:
+            warnings.warn("The 'encoding' argument to autodoc.%s._find_signature() is "
+                          "deprecated." % self.__class__.__name__,
+                          RemovedInSphinx40Warning, stacklevel=2)
+        signatures = self._find_signatures()
+        return signatures[0] if signatures else None
 
     def get_doc(self, encoding: str = None, ignore: int = None) -> List[List[str]]:
         if encoding is not None:
             warnings.warn("The 'encoding' argument to autodoc.%s.get_doc() is deprecated."
                           % self.__class__.__name__,
                           RemovedInSphinx40Warning, stacklevel=2)
-        lines = getattr(self, '_new_docstrings', None)
+        lines = self._new_docstrings
         if lines is not None:
             return lines
         return super().get_doc(None, ignore)  # type: ignore
 
     def format_signature(self, **kwargs: Any) -> str:
         if self.args is None and self.env.config.autodoc_docstring_signature:  # type: ignore
-            # only act if a signature is not explicitly given already, and if
-            # the feature is enabled
-            result = self._find_signature()
-            if result is not None:
-                self.args, self.retann = result
+            signatures = self._find_signatures()
+            if len(signatures) > 1:
+                args, retann = self.args, self.retann
+                try:
+                    formatted = []
+                    for self.args, self.retann in signatures:
+                        formatted.append(super().format_signature(**kwargs))
+                    return '\n'.join(formatted)
+                finally:
+                    self.args, self.retann = args, retann
+            if signatures:
+                self.args, self.retann = signatures[0]
         return super().format_signature(**kwargs)  # type: ignore
 
 
@@ -1106,7 +1137,7 @@ class DocstringStripSignatureMixin(DocstringSignatureMixin):
                 # DocstringSignatureMixin.format_signature.
                 # Documenter.format_signature use self.args value to format.
                 _args, self.retann = result
-        return super().format_signature(**kwargs)
+        return Documenter.format_signature(self, **kwargs)
 
 
 class FunctionDocumenter(DocstringSignatureMixin, ModuleLevelDocumenter):  # type: ignore
@@ -1719,6 +1750,24 @@ class AttributeDocumenter(DocstringStripSignatureMixin, ClassLevelDocumenter):  
     def get_real_modname(self) -> str:
         return self.get_attr(self.parent or self.object, '__module__', None) \
             or self.modname
+
+    def _get_signature_docstrings(self) -> List[List[str]]:
+        if self.analyzer and self.objpath:
+            key = ('.'.join(self.objpath[:-1]), self.objpath[-1])
+            attr_docs = self.analyzer.find_attr_docs()
+            if key in attr_docs:
+                lines = attr_docs[key]
+                first = py_ext_sig_re.match(lines[0]) if lines else None
+                if first and (first.group(1) or first.group(2)) and first.group(4):
+                    self._signature_doc_source = 'analyzer'
+                    return [list(lines)]
+        return super()._get_signature_docstrings()
+
+    def get_attr_doc(self, lines: List[str]) -> List[List[str]]:
+        if self._signature_doc_source == 'analyzer':
+            assert self._new_docstrings is not None
+            return [list(docstring) for docstring in self._new_docstrings]
+        return super().get_attr_doc(lines)
 
     def add_directive_header(self, sig: str) -> None:
         super().add_directive_header(sig)

@@ -9,7 +9,6 @@
 """
 
 import platform
-import sys
 
 import pytest
 
@@ -322,6 +321,80 @@ def test_autodoc_docstring_signature(app):
 
 
 @pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autodoc_docstring_overload_signatures(app):
+    actual = do_autodoc(app, 'function', 'target.docstring_overloads.overloaded')
+    assert list(actual) == [
+        '',
+        '.. py:function:: overloaded(value: int) -> int',
+        '                 overloaded(value: str) -> str',
+        '   :module: target.docstring_overloads',
+        '',
+        '   Shared body.',
+        '',
+    ]
+
+    actual = do_autodoc(app, 'function', 'target.docstring_overloads.legacy_bare_name')
+    assert list(actual) == [
+        '',
+        '.. py:function:: legacy_bare_name(value: int)',
+        '   :module: target.docstring_overloads',
+        '',
+        '   legacy_bare_name(value: str)',
+        '',
+        '   Body after the legacy signature.',
+        '',
+    ]
+
+    actual = do_autodoc(app, 'method', 'target.docstring_overloads.Overloaded.method')
+    assert list(actual) == [
+        '',
+        '.. py:method:: Overloaded.method(value: int) -> int',
+        '               Overloaded.method(value: str) -> str',
+        '   :module: target.docstring_overloads',
+        '',
+        '   Method body.',
+        '',
+    ]
+
+    actual = do_autodoc(app, 'property',
+                        'target.docstring_overloads.PropertyAndAttribute.prop')
+    assert list(actual) == [
+        '',
+        '.. py:method:: PropertyAndAttribute.prop',
+        '   :module: target.docstring_overloads',
+        '   :property:',
+        '',
+        '   Property body.',
+        '',
+    ]
+
+    actual = do_autodoc(app, 'attribute',
+                        'target.docstring_overloads.PropertyAndAttribute.attribute')
+    assert list(actual) == [
+        '',
+        '.. py:attribute:: PropertyAndAttribute.attribute',
+        '   :module: target.docstring_overloads',
+        '   :value: None',
+        '',
+        '   Attribute body.',
+        '',
+    ]
+
+    actual = do_autodoc(app, 'function', 'target.docstring_overloads.overloaded()')
+    assert list(actual) == [
+        '',
+        '.. py:function:: overloaded()',
+        '   :module: target.docstring_overloads',
+        '',
+        '   target.docstring_overloads.overloaded(value: int) -> int',
+        '   target.docstring_overloads.overloaded(value: str) -> str',
+        '',
+        '   Shared body.',
+        '',
+    ]
+
+
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
 def test_autoclass_content_and_docstring_signature_class(app):
     app.config.autoclass_content = 'class'
     options = {"members": None,
@@ -617,7 +690,6 @@ def test_autodoc_typehints_description(app):
             '   Return type:\n'
             '      Tuple[int, int]\n'
             in context)
-
 
 
 @pytest.mark.sphinx('html', testroot='ext-autodoc')
