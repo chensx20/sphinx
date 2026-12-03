@@ -289,6 +289,31 @@ def test_format_signature(app):
         '(b, c=42, *d, **e)'
 
 
+def test_docstring_signature_restores_state_on_error(app, monkeypatch):
+    directive = make_directive_bridge(app.env)
+    documenter = app.registry.documenters['function'](directive, 'example')
+    documenter.args = None
+    documenter.retann = 'original return'
+    documenter._find_signatures = lambda: [('first', 'first return'),
+                                            ('second', 'second return')]
+    calls = []
+
+    def format_signature(self, **kwargs):
+        calls.append((self.args, self.retann))
+        if len(calls) == 2:
+            raise RuntimeError('signature formatting failed')
+        return 'formatted'
+
+    monkeypatch.setattr(ModuleLevelDocumenter, 'format_signature', format_signature)
+
+    with pytest.raises(RuntimeError, match='signature formatting failed'):
+        documenter.format_signature()
+
+    assert calls == [('first', 'first return'), ('second', 'second return')]
+    assert documenter.args is None
+    assert documenter.retann == 'original return'
+
+
 def test_autodoc_process_signature_typehints(app):
     captured = []
 

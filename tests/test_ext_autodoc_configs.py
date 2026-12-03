@@ -259,6 +259,13 @@ def test_autodoc_docstring_signature(app):
         '          indented line',
         '',
         '',
+        '   .. py:method:: DocstringSig.overloaded(value: int) -> int',
+        '                  DocstringSig.overloaded(value: str) -> str',
+        '      :module: target',
+        '',
+        '      Description of the overloads.',
+        '',
+        '',
         '   .. py:method:: DocstringSig.prop1',
         '      :module: target',
         '      :property:',
@@ -274,6 +281,11 @@ def test_autodoc_docstring_signature(app):
         '      Second line of docstring',
         '',
     ]
+
+    actual = do_autodoc(app, 'method', 'target.DocstringSig.overloaded')
+    assert '.. py:method:: DocstringSig.overloaded(value: int) -> int' in actual
+    assert '               DocstringSig.overloaded(value: str) -> str' in actual
+    assert '   Description of the overloads.' in actual
 
     # disable autodoc_docstring_signature
     app.config.autodoc_docstring_signature = False
@@ -301,6 +313,14 @@ def test_autodoc_docstring_signature(app):
         '      Second line followed by indentation::',
         '',
         '          indented line',
+        '',
+        '',
+        '   .. py:method:: DocstringSig.overloaded()',
+        '      :module: target',
+        '',
+        '      overloaded(value: int) -> int',
+        '      overloaded(value: str) -> str',
+        '      Description of the overloads.',
         '',
         '',
         '   .. py:method:: DocstringSig.prop1',
