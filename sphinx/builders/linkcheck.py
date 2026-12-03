@@ -9,6 +9,7 @@
 """
 
 import json
+import posixpath
 import queue
 import re
 import socket
@@ -16,7 +17,7 @@ import threading
 from html.parser import HTMLParser
 from os import path
 from typing import Any, Dict, List, Set, Tuple
-from urllib.parse import unquote, urlparse
+from urllib.parse import unquote, urlparse, urlsplit
 
 from docutils import nodes
 from docutils.nodes import Node
@@ -213,7 +214,43 @@ class CheckExternalLinksBuilder(Builder):
             if len(uri) == 0 or uri.startswith(('#', 'mailto:', 'ftp:')):
                 return 'unchecked', '', 0
             elif not uri.startswith(('http:', 'https:')):
-                return 'local', '', 0
+                if uri.startswith('//') or re.match(r'^[a-zA-Z][a-zA-Z0-9+.-]*:', uri):
+                    return 'local', '', 0
+                for rex in self.to_ignore:
+                    if rex.match(uri):
+                        return 'ignored', '', 0
+                try:
+                    local_path = unquote(urlsplit(uri).path)
+                except ValueError as err:
+                    return 'broken', str(err), 0
+                if local_path.startswith('/'):
+                    return 'broken', __('target not found'), 0
+
+                suffix = self.config.html_file_suffix
+                if suffix is None:
+                    suffix = '.html'
+                current_path = posixpath.join(posixpath.dirname(docname),
+                                              posixpath.basename(docname) + suffix)
+                if not local_path:
+                    target_path = current_path
+                else:
+                    target_path = posixpath.normpath(posixpath.join(
+                        posixpath.dirname(current_path), local_path))
+                if local_path and (local_path.endswith('/') or
+                                   not posixpath.splitext(local_path)[1]):
+                    target_doc = posixpath.normpath(posixpath.join(
+                        posixpath.dirname(docname), local_path, 'index'))
+                    target_path = target_doc + suffix
+                output_root = path.realpath(self.outdir)
+                output_path = path.realpath(path.join(output_root, target_path))
+                try:
+                    contained = path.commonpath((output_root, output_path)) == output_root
+                except ValueError:
+                    contained = False
+                if contained and path.isfile(output_path):
+                    return 'local', '', 0
+                else:
+                    return 'broken', __('target not found'), 0
             elif uri in self.good:
                 return 'working', 'old', 0
             elif uri in self.broken:
@@ -275,6 +312,7 @@ class CheckExternalLinksBuilder(Builder):
             logger.info(darkgreen('ok        ') + uri + info)
             self.write_linkstat(linkstat)
         elif status == 'broken':
+            self.app.statuscode = 1
             if self.app.quiet or self.app.warningiserror:
                 logger.warning(__('broken link: %s (%s)'), uri, info,
                                location=(filename, lineno))
